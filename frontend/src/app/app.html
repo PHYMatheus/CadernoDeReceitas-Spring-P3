@@ -1,0 +1,258 @@
+<div class="app-shell">
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" />
+            <path d="M8 7h8M8 11h6" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Caderno de Receitas</h1>
+          <p class="brand-subtitle">Coleção pessoal organizada</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        @if (!loading() && !loadError()) {
+          <span class="total-pill">
+            {{ totalElements() }} {{ totalElements() === 1 ? 'receita' : 'receitas' }}
+          </span>
+        }
+        <button type="button" class="btn btn-accent" (click)="openCreateModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Nova receita
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="toolbar" aria-label="Filtros e ordenação">
+      <div class="search-box">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <input
+          type="search"
+          class="search-input"
+          placeholder="Buscar receita pelo nome..."
+          aria-label="Buscar receita pelo nome"
+          [value]="searchTerm()"
+          (input)="onSearchChange($any($event.target).value)"
+        />
+        @if (searchTerm()) {
+          <button
+            type="button"
+            class="search-clear"
+            (click)="clearSearch()"
+            aria-label="Limpar busca"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        }
+      </div>
+
+      <div class="toolbar-controls">
+        <label class="select-wrap">
+          <span class="select-label">Ordenar</span>
+          <select
+            class="field-select compact-select"
+            aria-label="Ordenar receitas"
+            [value]="sort()"
+            (change)="onSortChange($any($event.target).value)"
+          >
+            <option value="nome,asc">Nome (A–Z)</option>
+            <option value="nome,desc">Nome (Z–A)</option>
+            <option value="duracaoDoPreparoMinutos,asc">Menor tempo</option>
+            <option value="duracaoDoPreparoMinutos,desc">Maior tempo</option>
+          </select>
+        </label>
+
+        <label class="select-wrap">
+          <span class="select-label">Por página</span>
+          <select
+            class="field-select compact-select"
+            aria-label="Receitas por página"
+            [value]="pageSize()"
+            (change)="onPageSizeChange($any($event.target).value)"
+          >
+            <option value="6">6</option>
+            <option value="9">9</option>
+            <option value="12">12</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    @if (loadError()) {
+      <section class="state-card" role="alert">
+        <div class="state-icon state-icon-danger" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 8v5M12 16.5h.01" />
+          </svg>
+        </div>
+        <h2 class="state-title">Não foi possível carregar as receitas</h2>
+        <p class="state-text">{{ loadError() }}</p>
+        <button type="button" class="btn btn-primary" (click)="loadReceitas()">
+          Tentar novamente
+        </button>
+      </section>
+    } @else if (loading()) {
+      <section class="recipes-grid" aria-label="Carregando receitas">
+        @for (item of skeletonItems; track item) {
+          <div class="skeleton-card" aria-hidden="true">
+            <div class="skeleton-line skeleton-sm"></div>
+            <div class="skeleton-line skeleton-title"></div>
+            <div class="skeleton-pills">
+              <span class="skeleton-pill"></span>
+              <span class="skeleton-pill"></span>
+            </div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line skeleton-short"></div>
+          </div>
+        }
+      </section>
+    } @else if (receitas().length === 0) {
+      <section class="state-card">
+        <div class="state-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" />
+          </svg>
+        </div>
+        @if (searchTerm()) {
+          <h2 class="state-title">Nenhuma receita encontrada</h2>
+          <p class="state-text">
+            Não encontramos receitas com "{{ searchTerm() }}". Tente outro termo ou limpe a busca.
+          </p>
+          <button type="button" class="btn btn-secondary" (click)="clearSearch()">
+            Limpar busca
+          </button>
+        } @else {
+          <h2 class="state-title">Seu caderno ainda está vazio</h2>
+          <p class="state-text">
+            Guarde aqui seus pratos favoritos com tempo de preparo, ingredientes e passo a passo.
+          </p>
+          <button type="button" class="btn btn-accent" (click)="openCreateModal()">
+            Cadastrar primeira receita
+          </button>
+        }
+      </section>
+    } @else {
+      <section class="recipes-grid" aria-label="Lista de receitas">
+        @for (receita of receitas(); track receita.id) {
+          <app-receita-card
+            [receita]="receita"
+            (view)="openDetailModal($event)"
+            (edit)="openEditModal($event)"
+            (remove)="requestCardDelete($event)"
+          />
+        }
+      </section>
+
+      <footer class="pagination-bar">
+        <p class="pagination-summary">{{ rangeSummary() }}</p>
+
+        @if (totalPages() > 1) {
+          <nav class="pagination-controls" aria-label="Paginação de receitas">
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              [disabled]="page() === 0"
+              (click)="goToPage(page() - 1)"
+            >
+              Anterior
+            </button>
+
+            @for (pageIndex of pageNumbers(); track pageIndex) {
+              <button
+                type="button"
+                class="page-btn"
+                [class.is-active]="pageIndex === page()"
+                (click)="goToPage(pageIndex)"
+                [attr.aria-current]="pageIndex === page() ? 'page' : null"
+              >
+                {{ pageIndex + 1 }}
+              </button>
+            }
+
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              [disabled]="page() >= totalPages() - 1"
+              (click)="goToPage(page() + 1)"
+            >
+              Próxima
+            </button>
+          </nav>
+        }
+      </footer>
+    }
+  </main>
+
+  @if (selectedReceita(); as currentReceita) {
+    <app-receita-detail-modal
+      [receita]="currentReceita"
+      [deleting]="deleting()"
+      (close)="selectedReceita.set(null)"
+      (edit)="openEditModal($event)"
+      (confirmDelete)="executeDelete($event)"
+    />
+  }
+
+  @if (formModalOpen()) {
+    <app-receita-form-modal
+      [receita]="editingReceita()"
+      [submitting]="formSubmitting()"
+      [apiError]="formApiError()"
+      (cancel)="closeFormModal()"
+      (save)="handleFormSave($event)"
+    />
+  }
+
+  @if (pendingDelete(); as receitaToDelete) {
+    <div class="modal-backdrop" (click)="!deleting() && pendingDelete.set(null)">
+      <section
+        class="modal-panel modal-panel-sm"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="confirm-delete-title"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="modal-body confirm-body">
+          <h2 id="confirm-delete-title" class="confirm-title">Excluir receita?</h2>
+          <p class="confirm-text">
+            Tem certeza que deseja remover <strong>{{ receitaToDelete.nome }}</strong> do seu caderno? Esta ação não pode ser desfeita.
+          </p>
+        </div>
+        <footer class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="deleting()"
+            (click)="pendingDelete.set(null)"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger"
+            [disabled]="deleting()"
+            (click)="executeDelete(receitaToDelete.id)"
+          >
+            {{ deleting() ? 'Excluindo...' : 'Excluir' }}
+          </button>
+        </footer>
+      </section>
+    </div>
+  }
+
+  <app-toast-container />
+</div>
